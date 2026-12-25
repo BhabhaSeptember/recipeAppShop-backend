@@ -11,7 +11,7 @@ const storage = multer.diskStorage({
   },
 });
 
-const upload = multer({ storage: storage })
+const upload = multer({ storage: storage });
 
 // ========================================= VIEW ALL RECIPES =========================================
 
@@ -56,7 +56,7 @@ const addRecipe = async (req, res) => {
       instructions,
       time,
       coverImage: req.file.filename,
-      createdBy: req.user.id
+      createdBy: req.user.id,
     });
     return res.status(201).json(newRecipe);
   } catch (error) {
@@ -70,11 +70,22 @@ const addRecipe = async (req, res) => {
 const editRecipe = async (req, res) => {
   try {
     const { title, ingredients, instructions, time } = req.body;
-    let recipe = await Recipes.findById(req.params.id);
+
+    const recipe = await Recipes.findById(req.params.id);
+    if (!recipe) return res.status(404).json({ message: "Recipe not found" });
+    if (recipe.createdBy.toString() !== req.user.id) {
+      return res.status(403).json({ message: "Not allowed" });
+    }
 
     if (recipe) {
-      let coverImage = req.file?.filename ? req.file?.filename : recipe.coverImage
-      await Recipes.findByIdAndUpdate(req.params.id, {...req.body, coverImage}, { new: true });
+      let coverImage = req.file?.filename
+        ? req.file?.filename
+        : recipe.coverImage;
+      await Recipes.findByIdAndUpdate(
+        req.params.id,
+        { ...req.body, coverImage },
+        { new: true }
+      );
       return res.status(201).json(title, ingredients, instructions, time);
     }
   } catch (error) {
@@ -87,11 +98,18 @@ const editRecipe = async (req, res) => {
 
 const deleteRecipe = async (req, res) => {
   try {
-    await Recipes.deleteOne({_id: req.params.id})
-    res.json({status:"ok"})
+    await Recipes.deleteOne({ _id: req.params.id });
+    res.json({ status: "ok" });
   } catch (error) {
     return res.status(400).json({ message: "Recipe delete error" });
   }
 };
 
-module.exports = { getRecipes, getRecipe, addRecipe, editRecipe, deleteRecipe, upload };
+module.exports = {
+  getRecipes,
+  getRecipe,
+  addRecipe,
+  editRecipe,
+  deleteRecipe,
+  upload,
+};
